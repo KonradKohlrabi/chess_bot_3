@@ -9,22 +9,134 @@
 
 using namespace std;
 
-void printBoard(char board[8][8])
+bool isAttacked(char board[8][8], bool isWhitesTurn, int attackedI, int attackedJ)
 {
-    for (int i = 7; i >= 0; i--)
+    for (int i = 0; i < 8; i++)
     {
         for (int j = 0; j < 8; j++)
         {
-            cout << "[" << board[i][j] << "]";
-        }
-        cout << endl;
-    }
-}
+            char piece = board[i][j];
 
-array<int, 5> inputToMove(string input)
-{
-    array<int, 5> move = {input[1] - '0' - 1, input[0] - 'a', input[3] - '0' - 1, input[2] - 'a', 0};
-    return move;
+            if (piece == ' ' || (bool)islower(piece) != isWhitesTurn)
+            {
+                continue;
+            }
+            else if ((piece == 'p') && (i + 1 == attackedI && (j + 1 == attackedJ || j - 1 == attackedJ)))
+            {
+                return true;
+            }
+            else if ((piece == 'P') && (i - 1 == attackedI && (j + 1 == attackedJ || j - 1 == attackedJ))) {
+                return true;
+            }
+            else if ((piece == 'n' || piece == 'N'))
+            {
+                int possibleKnightSquares[8][2] = {{i + 2, j + 1}, {i + 2, j - 1}, {i - 2, j + 1}, {i - 2, j - 1}, {i + 1, j - 2}, {i - 1, j + 2}, {i + 1, j + 2}, {i - 1, j - 2}};
+                for (int k = 0; k < 8; k++)
+                {
+                    if (possibleKnightSquares[k][0] == attackedI && possibleKnightSquares[k][1] == attackedJ)
+                    {
+                        return true;
+                    }
+                }
+            }
+            else if ((piece == 'k' || piece == 'K') && (((i == attackedI + 1 || i == attackedI - 1) && (j == attackedJ + 1 || j == attackedJ - 1)) || ((i == attackedI + 1 || i == attackedI - 1) && (j == attackedJ)) || ((i == attackedI) && (j == attackedJ + 1 || j == attackedJ - 1))))
+            {
+                return true;
+            }
+            else if (piece == 'r' || piece == 'R')
+            {
+                int direction[2];
+                int x = i;
+                int y = j;
+                if (i == attackedI)
+                {
+                    direction[0] = 0;
+                    direction[1] = j < attackedJ ? 1 : -1;
+                }
+                else if (j == attackedJ)
+                {
+                    direction[0] = i < attackedI ? 1 : -1;
+                    direction[1] = 0;
+                } else {
+                    continue;
+                }
+
+                do
+                {
+                    x += direction[0];
+                    y += direction[1];
+                    if (x == attackedI && y == attackedJ)
+                    {
+                        return true;
+                    }
+                } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
+            }
+            else if (piece == 'b' || piece == 'B')
+            {
+                int direction[2];
+                direction[0] = i < attackedI ? 1 : -1;
+                direction[1] = j < attackedJ ? 1 : -1;
+                int x = i;
+                int y = j;
+                do
+                {
+                    x += direction[0];
+                    y += direction[1];
+                    if (x == attackedI && y == attackedJ)
+                    {
+                        return true;
+                    }
+                } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
+            }
+            else if (piece == 'q' || piece == 'Q')
+            {
+                if (i != attackedI && j != attackedJ)
+                {
+                    int direction[2];
+                    direction[0] = i < attackedI ? 1 : -1;
+                    direction[1] = j < attackedJ ? 1 : -1;
+                    int x = i;
+                    int y = j;
+                    do
+                    {
+                        x += direction[0];
+                        y += direction[1];
+                        if (x == attackedI && y == attackedJ)
+                        {
+                            return true;
+                        }
+                    } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
+                }
+                else
+                {
+                    int direction[2];
+                    int x = i;
+                    int y = j;
+                    if (i == attackedI)
+                    {
+                        direction[0] = 0;
+                        direction[1] = j < attackedJ ? 1 : -1;
+                    }
+                    else if (j == attackedJ)
+                    {
+                        direction[0] = i < attackedI ? 1 : -1;
+                        direction[1] = 0;
+                    }
+
+                    do
+                    {
+                        x += direction[0];
+                        y += direction[1];
+                        if (x == attackedI && y == attackedJ)
+                        {
+                            return true;
+                        }
+                    } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
+                }
+            }
+        }
+    }
+    return false;
 }
 
 void movePiece(array<int, 5> move, char board[8][8])
@@ -592,14 +704,8 @@ vector<array<int, 5>> getAllowedMoves(char board[8][8], bool isWhitesTurn)
             }
         }
 
-        vector<array<int, 5>> tmp_moves = getAllMoves(tmp_board, !isWhitesTurn);
-        for (int j = 0; j < tmp_moves.size(); j++)
-        {
-            if (tmp_moves[j][2] == kingX && tmp_moves[j][3] == kingY) // King is Capturable
-            {
-                moves.erase(moves.begin() + i);
-                break;
-            }
+        if (isAttacked(tmp_board, !isWhitesTurn, kingX, kingY)) {
+            moves.erase(moves.begin() + i);
         }
     }
     return moves;
@@ -657,12 +763,8 @@ int isGameOver(char board[8][8], bool isWhitesTurn)
             }
         }
 
-        for (const auto &move : getAllowedMoves(board, !isWhitesTurn))
-        {
-            if (move[2] == kingX && move[3] == kingY)
-            {
-                return 2;
-            }
+        if (isAttacked(board, !isWhitesTurn, kingX, kingY)) {
+            return 2;
         }
         return 1;
     }
@@ -737,136 +839,6 @@ int minimax(char board[8][8], int depth, bool isWhitesTurn, int alpha, int beta)
 
         return minEval;
     }
-}
-
-bool isAttacked(char board[8][8], bool isWhitesTurn, int attackedI, int attackedJ)
-{
-    for (int i = 0; i < 8; i++)
-    {
-        for (int j = 0; j < 8; j++)
-        {
-            char piece = board[i][j];
-
-            if (piece == ' ' || (bool)islower(piece) != isWhitesTurn)
-            {
-                continue;
-            }
-            else if ((piece == 'p') && (i + 1 == attackedI && (j + 1 == attackedJ || j - 1 == attackedJ)))
-            {
-                return true;
-            }
-            else if ((piece == 'P') && (i - 1 == attackedI && (j + 1 == attackedJ || j - 1 == attackedJ))) {
-                return true;
-            }
-            else if ((piece == 'n' || piece == 'N'))
-            {
-                int possibleKnightSquares[8][2] = {{i + 2, j + 1}, {i + 2, j - 1}, {i - 2, j + 1}, {i - 2, j - 1}, {i + 1, j - 2}, {i - 1, j + 2}, {i + 1, j + 2}, {i - 1, j - 2}};
-                for (int k = 0; k < 8; k++)
-                {
-                    if (possibleKnightSquares[k][0] == attackedI && possibleKnightSquares[k][1] == attackedJ)
-                    {
-                        return true;
-                    }
-                }
-            }
-            else if ((piece == 'k' || piece == 'K') && (((i == attackedI + 1 || i == attackedI - 1) && (j == attackedJ + 1 || j == attackedJ - 1)) || ((i == attackedI + 1 || i == attackedI - 1) && (j == attackedJ)) || ((i == attackedI) && (j == attackedJ + 1 || j == attackedJ - 1))))
-            {
-                return true;
-            }
-            else if (piece == 'r' || piece == 'R')
-            {
-                int direction[2];
-                int x = i;
-                int y = j;
-                if (i == attackedI)
-                {
-                    direction[0] = 0;
-                    direction[1] = j < attackedJ ? 1 : -1;
-                }
-                else if (j == attackedJ)
-                {
-                    direction[0] = i < attackedI ? 1 : -1;
-                    direction[1] = 0;
-                } else {
-                    continue;
-                }
-
-                do
-                {
-                    x += direction[0];
-                    y += direction[1];
-                    if (x == attackedI && y == attackedJ)
-                    {
-                        return true;
-                    }
-                } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
-            }
-            else if (piece == 'b' || piece == 'B')
-            {
-                int direction[2];
-                direction[0] = i < attackedI ? 1 : -1;
-                direction[1] = j < attackedJ ? 1 : -1;
-                int x = i;
-                int y = j;
-                do
-                {
-                    x += direction[0];
-                    y += direction[1];
-                    if (x == attackedI && y == attackedJ)
-                    {
-                        return true;
-                    }
-                } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
-            }
-            else if (piece == 'q' || piece == 'Q')
-            {
-                if (i != attackedI && j != attackedJ)
-                {
-                    int direction[2];
-                    direction[0] = i < attackedI ? 1 : -1;
-                    direction[1] = j < attackedJ ? 1 : -1;
-                    int x = i;
-                    int y = j;
-                    do
-                    {
-                        x += direction[0];
-                        y += direction[1];
-                        if (x == attackedI && y == attackedJ)
-                        {
-                            return true;
-                        }
-                    } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
-                }
-                else
-                {
-                    int direction[2];
-                    int x = i;
-                    int y = j;
-                    if (i == attackedI)
-                    {
-                        direction[0] = 0;
-                        direction[1] = j < attackedJ ? 1 : -1;
-                    }
-                    else if (j == attackedJ)
-                    {
-                        direction[0] = i < attackedI ? 1 : -1;
-                        direction[1] = 0;
-                    }
-
-                    do
-                    {
-                        x += direction[0];
-                        y += direction[1];
-                        if (x == attackedI && y == attackedJ)
-                        {
-                            return true;
-                        }
-                    } while (x <= 7 && x >= 0 && y <= 7 && y >= 0 && board[x][y] == ' ');
-                }
-            }
-        }
-    }
-    return false;
 }
 
 int findBestMove(char board[8][8], bool isWhitesTurn)
